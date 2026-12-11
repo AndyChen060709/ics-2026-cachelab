@@ -22,6 +22,56 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
 char mul_submit_desc[] = "Multiply submission";
 void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
+    int i, j, k;
+    int v00, v01, v02, v03, v10, v11, v12, v13, v20, v21, v22, v23, a0, a1, a2, value;
+    if (M == 32 && N == 32) {
+        /* 12 partial sums + 3 source values + 1 B value = 16 ints.
+           Preload A before B to avoid repeated A/B conflict reloads. */
+        for (i = 0; i < N; i += 3)
+            for (j = 0; j < N; j += 4) {
+                v00 = v01 = v02 = v03 = v10 = v11 = v12 = v13 = v20 = v21 = v22 = v23 = 0;
+                for (k = 0; k < M; ++k) {
+                    a0 = A[i][k];
+                    a1 = A[i+1][k];
+                    a2 = i+2 < N ? A[i+2][k] : 0;
+                    value = B[k][j+0];
+                    v00 += a0 * value;
+                    v10 += a1 * value;
+                    v20 += a2 * value;
+                    value = B[k][j+1];
+                    v01 += a0 * value;
+                    v11 += a1 * value;
+                    v21 += a2 * value;
+                    value = B[k][j+2];
+                    v02 += a0 * value;
+                    v12 += a1 * value;
+                    v22 += a2 * value;
+                    value = B[k][j+3];
+                    v03 += a0 * value;
+                    v13 += a1 * value;
+                    v23 += a2 * value;
+                }
+                C[i+0][j+0] = v00;
+                C[i+0][j+1] = v01;
+                C[i+0][j+2] = v02;
+                C[i+0][j+3] = v03;
+                C[i+1][j+0] = v10;
+                C[i+1][j+1] = v11;
+                C[i+1][j+2] = v12;
+                C[i+1][j+3] = v13;
+                if (i+2 < N) C[i+2][j+0] = v20;
+                if (i+2 < N) C[i+2][j+1] = v21;
+                if (i+2 < N) C[i+2][j+2] = v22;
+                if (i+2 < N) C[i+2][j+3] = v23;
+            }
+    } else {
+        for (i = 0; i < N; ++i)
+            for (j = 0; j < N; ++j) {
+                v00 = 0;
+                for (k = 0; k < M; ++k) v00 += A[i][k] * B[k][j];
+                C[i][j] = v00;
+            }
+    }
 }
 
 /*
